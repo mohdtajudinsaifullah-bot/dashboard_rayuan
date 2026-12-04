@@ -130,6 +130,15 @@ function parseCleanDate(val) {
   return null;
 }
 
+function formatToIsoInput(val) {
+  const dt = parseCleanDate(val);
+  if (!dt) return "";
+  const yyyy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 function formatTarikhSahaja(val) {
   const dt = parseCleanDate(val);
   if (!dt) return String(val || "").trim();
@@ -738,7 +747,19 @@ function bukaModalKemaskini(noKes) {
     : `<span class="text-muted small">Belum ada tarikh prosiding</span>`;
 
   document.getElementById("editTarikhProsidingBaru").value = "";
-  document.getElementById("editTarikhSelesai").value = "";
+  const editSelesaiEl = document.getElementById("editTarikhSelesai");
+  editSelesaiEl.value = formatToIsoInput(kes.tarikhSelesai);
+
+  let infoSelesaiBadge = document.getElementById("infoTarikhSelesaiSemasa");
+  if (!infoSelesaiBadge) {
+    infoSelesaiBadge = document.createElement("small");
+    infoSelesaiBadge.id = "infoTarikhSelesaiSemasa";
+    infoSelesaiBadge.className = "d-block mt-1 fw-semibold";
+    editSelesaiEl.parentNode.appendChild(infoSelesaiBadge);
+  }
+  infoSelesaiBadge.innerHTML = kes.tarikhSelesai
+    ? `<span class="text-success"><i class="bi bi-calendar-check me-1"></i>Tersimpan dalam sheet: ${formatTarikhSahaja(kes.tarikhSelesai)}</span>`
+    : `<span class="text-muted">Belum ada tarikh selesai direkodkan</span>`;
   document.getElementById("editStatus").value = kes.status || "Prosiding";
   document.getElementById("editCatatan").value = kes.catatan || "";
 

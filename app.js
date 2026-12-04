@@ -746,7 +746,55 @@ function bukaModalKemaskini(noKes) {
     ? tarikhArr.map((t, i) => `<span class="badge badge-date-stack">${i === 0 ? "★ " + t + " (Terkini)" : t}</span>`).join("")
     : `<span class="text-muted small">Belum ada tarikh prosiding</span>`;
 
-  document.getElementById("editTarikhProsidingBaru").value = "";
+  const editProsEl = document.getElementById("editTarikhProsidingBaru");
+  editProsEl.value = "";
+
+  // Kira Tarikh Akhir KPI (Tarikh Daftar + 90 hari untuk Semakan / 180 hari untuk Rayuan)
+  const kpiMap = rujukanData.kpiByJenis || { rayuan: 180, semakan: 90, permohonan: 180 };
+  const jenisKey = String(kes.jenisKes || "").trim().toLowerCase();
+  const sasaranHari = Number(kpiMap[jenisKey] || kes.sasaranHari || 180);
+  const dtDaftar = parseCleanDate(kes.tarikhDaftar);
+
+  let tarikhAkhirStr = "-";
+  let dtAkhir = null;
+  if (dtDaftar) {
+    dtAkhir = new Date(dtDaftar.getFullYear(), dtDaftar.getMonth(), dtDaftar.getDate() + sasaranHari);
+    tarikhAkhirStr = formatTarikhSahaja(dtAkhir);
+  }
+
+  let remarkProsEl = document.getElementById("remarkTarikhAkhirProsiding");
+  if (!remarkProsEl) {
+    remarkProsEl = document.createElement("div");
+    remarkProsEl.id = "remarkTarikhAkhirProsiding";
+    remarkProsEl.className = "mt-1 small";
+    editProsEl.parentNode.appendChild(remarkProsEl);
+  }
+
+  const labelJenis = kes.jenisKes || "Kes";
+  remarkProsEl.innerHTML = `
+    <span class="text-primary fw-semibold">
+      <i class="bi bi-info-circle-fill me-1"></i>Remark KPI (${labelJenis} - ${sasaranHari} hari): Tarikh akhir sebelum lebih tempoh ialah <strong>${tarikhAkhirStr}</strong>
+    </span>
+    <div id="amaranProsidingBaru" class="mt-1"></div>
+  `;
+
+  // Semakan masa nyata apabila user memilih tarikh prosiding baharu
+  editProsEl.onchange = function () {
+    const amaranEl = document.getElementById("amaranProsidingBaru");
+    if (!amaranEl) return;
+    if (!this.value || !dtDaftar || !dtAkhir) {
+      amaranEl.innerHTML = "";
+      return;
+    }
+    const dtPilih = parseCleanDate(this.value);
+    const bezaHari = Math.round((dtPilih - dtDaftar) / 86400000);
+
+    if (dtPilih > dtAkhir) {
+      amaranEl.innerHTML = `<span class="badge bg-danger text-wrap text-start"><i class="bi bi-exclamation-triangle-fill me-1"></i>Amaran: Tarikh ini (${bezaHari} hari dari tarikh daftar) telah MELEBIHI tempoh KPI ${sasaranHari} hari (${tarikhAkhirStr}).</span>`;
+    } else {
+      amaranEl.innerHTML = `<span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Dalam tempoh KPI (${bezaHari} / ${sasaranHari} hari).</span>`;
+    }
+  };
   const editSelesaiEl = document.getElementById("editTarikhSelesai");
   editSelesaiEl.value = formatToIsoInput(kes.tarikhSelesai);
 
